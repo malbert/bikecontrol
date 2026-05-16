@@ -70,11 +70,6 @@ class Settings {
       // Initialize IAP manager
       await IAPManager.instance.initialize();
 
-      // Start trial if this is the first launch
-      if (!IAPManager.instance.hasTrialStarted && !IAPManager.instance.isPurchased.value) {
-        await IAPManager.instance.startTrial();
-      }
-
       // Initialize settings sync service for Pro users
       try {
         _syncService = SettingsSyncService();
