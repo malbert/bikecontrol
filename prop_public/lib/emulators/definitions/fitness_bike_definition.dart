@@ -136,6 +136,14 @@ class FitnessBikeDefinition extends BleDefinition {
 
   void setGradeSmoothingEnabled(bool gradeSmoothing) {}
 
+  final ValueNotifier<bool> cadenceFilterEnabled = ValueNotifier<bool>(false);
+
+  void setCadenceFilterEnabled(bool enabled) {
+    cadenceFilterEnabled.value = enabled;
+  }
+
+  static const String FEC_BLE_SERVICE_UUID = '6e40fec1-b5a3-f393-e0a9-e50e24dcca9e';
+
   void setVirtualShiftingMode(VirtualShiftingMode mode) {}
 
   void setGearRatios(List<double> list) {}
