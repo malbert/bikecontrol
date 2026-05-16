@@ -50,29 +50,20 @@ class IAPManager {
     deviceIdentityService: deviceIdentity,
   );
 
-  ValueNotifier<bool> isPurchased = ValueNotifier<bool>(false);
-  ValueNotifier<bool> isLocalPro = ValueNotifier<bool>(false);
+  ValueNotifier<bool> isPurchased = ValueNotifier<bool>(true);
+  ValueNotifier<bool> isLocalPro = ValueNotifier<bool>(true);
 
   IAPManager._();
 
   bool get isLoggedIn => core.supabase.auth.currentSession != null;
 
-  bool get hasActiveSubscription =>
-      (isLoggedIn && (entitlements.hasActive(premiumMonthlyProductKey)) ||
-          entitlements.hasActive(premiumYearlyProductKey)) ||
-      (!isLoggedIn && isLocalPro.value);
+  bool get hasActiveSubscription => true;
 
-  bool get isProEnabled => hasActiveSubscription && (isLoggedIn || (!isLoggedIn && isLocalPro.value));
+  bool get isProEnabled => true;
 
-  bool get isProEnabledForCurrentDevice {
-    if (!_isInitialized) return false;
-    return hasActiveSubscription && ((isLoggedIn && entitlements.isRegisteredDevice) || (!isLoggedIn && isLocalPro.value));
-  }
+  bool get isProEnabledForCurrentDevice => true;
 
-  bool get isProEnabledForCurrentDeviceOrDidPurchaseOld {
-    if (!_isInitialized) return false;
-    return isProEnabledForCurrentDevice || hasPurchasedBefore50RVC;
-  }
+  bool get isProEnabledForCurrentDeviceOrDidPurchaseOld => true;
 
   bool get hasPurchasedBefore50RVC =>
       isPurchased.value &&
@@ -139,80 +130,17 @@ class IAPManager {
     _syncPurchaseFlagFromEntitlements();
   }
 
-  /// Check if the trial period has started.
-  bool get hasTrialStarted {
-    if (isOutsideStoreWindowsBuild) {
-      return true;
-    }
-    if (_revenueCatService != null) {
-      return _revenueCatService!.hasTrialStarted;
-    } else if (_windowsIapService != null) {
-      return _windowsIapService!.hasTrialStarted;
-    }
-    return false;
-  }
+  bool get hasTrialStarted => true;
 
-  /// Start the trial period.
-  Future<void> startTrial() async {
-    if (_revenueCatService != null) {
-      await _revenueCatService!.startTrial();
-    }
-  }
+  Future<void> startTrial() async {}
 
-  /// Get the number of days remaining in the trial.
-  int get trialDaysRemaining {
-    if (isOutsideStoreWindowsBuild) {
-      return 0;
-    }
-    if (_revenueCatService != null) {
-      return _revenueCatService!.trialDaysRemaining;
-    } else if (_windowsIapService != null) {
-      return _windowsIapService!.trialDaysRemaining;
-    }
-    return 0;
-  }
+  int get trialDaysRemaining => 0;
 
-  /// Check if the trial has expired.
-  bool get isTrialExpired {
-    if (isProEnabled) {
-      return false;
-    }
-    if (isOutsideStoreWindowsBuild && !isPurchased.value) {
-      return true;
-    }
-    if (_revenueCatService != null) {
-      return _revenueCatService!.isTrialExpired;
-    } else if (_windowsIapService != null) {
-      return _windowsIapService!.isTrialExpired;
-    }
-    return false;
-  }
+  bool get isTrialExpired => false;
 
-  /// Check if the user can execute a command.
-  bool get canExecuteCommand {
-    if (isProEnabled) return true;
-    if (_revenueCatService == null && _windowsIapService == null) return true;
+  bool get canExecuteCommand => true;
 
-    if (_revenueCatService != null) {
-      return _revenueCatService!.canExecuteCommand;
-    } else if (_windowsIapService != null) {
-      return _windowsIapService!.canExecuteCommand;
-    }
-    return true;
-  }
-
-  /// Get the number of commands remaining today (for free tier after trial).
-  int get commandsRemainingToday {
-    if (isProEnabled) {
-      return -1;
-    }
-    if (_revenueCatService != null) {
-      return _revenueCatService!.commandsRemainingToday;
-    } else if (_windowsIapService != null) {
-      return _windowsIapService!.commandsRemainingToday;
-    }
-    return -1;
-  }
+  int get commandsRemainingToday => -1;
 
   /// Get the daily command count.
   int get dailyCommandCount {
@@ -224,41 +152,9 @@ class IAPManager {
     return 0;
   }
 
-  /// Increment the daily command count.
-  Future<void> incrementCommandCount() async {
-    if (isProEnabled) {
-      return;
-    }
-    if (_revenueCatService != null) {
-      await _revenueCatService!.incrementCommandCount();
-    } else if (_windowsIapService != null) {
-      await _windowsIapService!.incrementCommandCount();
-    }
-  }
+  Future<void> incrementCommandCount() async {}
 
-  /// Get a status message for the user.
-  String getStatusMessage() {
-    final activeUntil = premiumActiveUntil;
-    final expiryInfo = activeUntil != null ? '\nexpires at ${_formatDate(activeUntil)}' : '';
-
-    if (kIsWeb) {
-      return "Web";
-    } else if (isProEnabledForCurrentDevice) {
-      return 'Pro$expiryInfo';
-    } else if (isProEnabled) {
-      return 'Pro (unregistered device)$expiryInfo';
-    } else if (isPurchased.value) {
-      return AppLocalizations.current.fullVersion;
-    } else if (isOutsideStoreWindowsBuild) {
-      return AppLocalizations.current.trialExpired(dailyCommandLimit);
-    } else if (!hasTrialStarted) {
-      return '${_revenueCatService?.trialDaysRemaining ?? _windowsIapService?.trialDaysRemaining} day trial available';
-    } else if (!isTrialExpired) {
-      return AppLocalizations.current.trialDaysRemaining(trialDaysRemaining);
-    } else {
-      return AppLocalizations.current.commandsRemainingToday(commandsRemainingToday, dailyCommandLimit);
-    }
-  }
+  String getStatusMessage() => AppLocalizations.current.fullVersion;
 
   String _formatDate(DateTime date) {
     final local = date.toLocal();
@@ -439,17 +335,7 @@ class IAPManager {
     }
   }
 
-  Future<bool> ensureProForFeature(BuildContext context, {bool isAllowedForOldPurchases = false}) async {
-    if (isProEnabledForCurrentDevice || (isAllowedForOldPurchases && hasPurchasedBefore50RVC)) {
-      return true;
-    } else if (isProEnabled) {
-      buildToast(title: AppLocalizations.of(context).currentDeviceIsNotRegistered);
-      return isProEnabledForCurrentDevice;
-    } else {
-      await showGoProDialog(context);
-    }
-    return IAPManager.instance.hasActiveSubscription;
-  }
+  Future<bool> ensureProForFeature(BuildContext context, {bool isAllowedForOldPurchases = false}) async => true;
 
   void setWinBoughtBefore50() {
     _windowsIapService?.setBoughtBefore50();
